@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>ویرایشگر حرفه‌ای HTML - ذخیره فایل</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1e1f2c;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            color: #e4e4e7;
+        }
+
+        /* نوار ابزار */
+        .toolbar {
+            background: #2d2e3a;
+            padding: 12px 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            border-bottom: 1px solid #3f404e;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            z-index: 10;
+        }
+
+        .toolbar button {
+            background: #3c3f4f;
+            border: none;
+            color: white;
+            padding: 8px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+
+        .toolbar button:hover {
+            background: #52576b;
+            transform: translateY(-1px);
+        }
+
+        .toolbar button:active {
+            transform: translateY(1px);
+        }
+
+        .btn-primary {
+            background: #0e7c6c !important;
+        }
+
+        .btn-primary:hover {
+            background: #0f8e7c !important;
+        }
+
+        .btn-run {
+            background: #2c6e9e !important;
+        }
+
+        .btn-run:hover {
+            background: #3682b8 !important;
+        }
+
+        .file-info {
+            font-size: 13px;
+            background: #23232e;
+            padding: 6px 14px;
+            border-radius: 30px;
+            color: #bbbbdd;
+            margin-right: auto;
+            font-family: monospace;
+        }
+
+        /* پنل اصلی دوقسمتی */
+        .main-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            gap: 1px;
+            background: #1a1b26;
+        }
+
+        /* بخش ویرایش کد */
+        .editor-pane {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #1e1f2c;
+            min-width: 280px;
+        }
+
+        .pane-header {
+            background: #252631;
+            padding: 10px 16px;
+            font-size: 14px;
+            font-weight: 600;
+            border-bottom: 1px solid #3a3b48;
+            letter-spacing: 0.5px;
+        }
+
+        textarea {
+            flex: 1;
+            background: #1a1b26;
+            color: #e2e2e9;
+            border: none;
+            padding: 20px;
+            font-family: 'Fira Code', 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            resize: none;
+            outline: none;
+            tab-size: 4;
+            white-space: pre-wrap;
+            overflow: auto;
+        }
+
+        textarea:focus {
+            background: #1e1f2c;
+        }
+
+        /* بخش نمایش خروجی */
+        .preview-pane {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #ffffff;
+            color: #000;
+        }
+
+        .preview-header {
+            background: #e9e9ef;
+            color: #1e1f2c;
+            border-bottom: 1px solid #cbcbd4;
+        }
+
+        iframe {
+            flex: 1;
+            border: none;
+            width: 100%;
+            background: white;
+        }
+
+        /* پیام وضعیت */
+        .status-bar {
+            background: #252631;
+            padding: 6px 16px;
+            font-size: 12px;
+            border-top: 1px solid #3f404e;
+            display: flex;
+            justify-content: space-between;
+            font-family: monospace;
+        }
+
+        @media (max-width: 700px) {
+            .toolbar button {
+                padding: 6px 12px;
+                font-size: 12px;
+            }
+            .file-info {
+                font-size: 10px;
+            }
+            .pane-header {
+                font-size: 12px;
+                padding: 6px 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="toolbar">
+    <button id="saveBtn" class="btn-primary">💾 ذخیره به عنوان فایل HTML</button>
+    <button id="runBtn" class="btn-run">▶ اجرا / پیش‌نمایش</button>
+    <button id="newBtn">📄 جدید (پاک کردن ویرایشگر)</button>
+    <button id="resetDemo">✨ بارگذاری نمونه پیش‌فرض</button>
+    <div class="file-info" id="fileStatus">⚡ آماده ویرایش | هر کد HTML دلخواه</div>
+</div>
+
+<div class="main-container">
+    <div class="editor-pane">
+        <div class="pane-header">📝 ویرایشگر HTML (سورس کد شما)</div>
+        <textarea id="htmlCode" placeholder="<!DOCTYPE html>
+<html>
+<head>
+    <meta charset='UTF-8'>
+    <title>صفحه من</title>
+    <style>
+        body { font-family: Arial; margin: 40px; background: #f5f5f5; }
+        h1 { color: #0e7c6c; }
+    </style>
+</head>
+<body>
+    <h1>سلام دنیا!</h1>
+    <p>این یک ویرایشگر حرفه‌ای HTML است.<br>هر کدی که بنویسید ذخیره یا اجرا می‌شود.</p>
+    <button onclick="alert('تعامل جاوااسکریپت فعال است')">کلیک کن</button>
+</body>
+</html>"></textarea>
+    </div>
+    <div class="preview-pane">
+        <div class="pane-header preview-header">🔍 خروجی زنده (پیش‌نمایش)</div>
+        <iframe id="previewFrame" title="خروجی HTML" sandbox="allow-same-origin allow-scripts allow-popups allow-forms allow-modals"></iframe>
+    </div>
+</div>
+
+<div class="status-bar">
+    <span>📄 وضعیت: <span id="liveStatus">آماده</span></span>
+    <span>✨ نکته: ویرایش خودکار ذخیره نمی‌شود، برای ذخیره فایل از دکمه استفاده کنید</span>
+</div>
+
+<script>
+    (function() {
+        // دریافت المان‌ها
+        const textarea = document.getElementById('htmlCode');
+        const previewFrame = document.getElementById('previewFrame');
+        const saveBtn = document.getElementById('saveBtn');
+        const runBtn = document.getElementById('runBtn');
+        const newBtn = document.getElementById('newBtn');
+        const resetDemoBtn = document.getElementById('resetDemo');
+        const liveStatusSpan = document.getElementById('liveStatus');
+
+        // تابع به‌روزرسانی پیش‌نمایش (نمایش کدهای داخل iframe)
+        function updatePreview() {
+            let code = textarea.value;
+            // اگر کد خالی است، یک پیام placeholder نمایش بده
+            if (code.trim() === "") {
+                code = "<!DOCTYPE html><html><head><meta charset='UTF-8'><title>خالی</title><body style='font-family:sans-serif;padding:2rem;text-align:center;background:#eee'><h3>✨ کد HTML خالی است</h3><p>کد خود را در قسمت سمت راست بنویسید و روی اجرا کلیک کنید.</p></body></html>";
+            }
+            
+            // تزریق به iframe با استفاده از srcdoc برای پشتیبانی کامل از کدهای مدرن و امنیت نسبی
+            // استفاده از srcdoc باعث می‌شود کاراکترهای خاص مثل ' یا " به درستی هندل شوند.
+            // اما برای جلوگیری از خطا، کد را به صورت safe encode نمی‌کنیم چون srcdoc خودش از html entities پشتیبانی می‌کند.
+            // برای اطمینان بیشتر، از Blob URL هم می‌توانستیم استفاده کنیم، ولی srcdoc بسیار روان و ساده است.
+            try {
+                // محدودیت srcdoc: طول متن خیلی طولانی ممکن است در برخی مرورگرها مشکلاتی داشته باشد، اما برای پروژه‌های معمولی عالی است.
+                previewFrame.srcdoc = code;
+                liveStatusSpan.innerText = "✅ پیش‌نمایش به‌روز شد";
+                setTimeout(() => {
+                    if(liveStatusSpan.innerText === "✅ پیش‌نمایش به‌روز شد") {
+                        liveStatusSpan.innerText = "در حال ویرایش";
+                    }
+                }, 1800);
+            } catch(e) {
+                console.warn("خطا در به‌روزرسانی iframe:", e);
+                liveStatusSpan.innerText = "⚠️ خطا در نمایش";
+                // راهکار جایگزین: تلاش با data URL
+                try {
+                    const blob = new Blob([code], {type: 'text/html'});
+                    const url = URL.createObjectURL(blob);
+                    previewFrame.src = url;
+                    setTimeout(() => URL.revokeObjectURL(url), 100);
+                } catch(e2) {
+                    liveStatusSpan.innerText = "❌ خطای غیرمنتظره در نمایش";
+                }
+            }
+        }
+
+        // تابع ذخیره فایل HTML (با هر محتوایی که در ویرایشگر هست)
+        function saveAsHtmlFile() {
+            let content = textarea.value;
+            if (content.trim() === "") {
+                // اگر کاملاً خالی باشد، یک سند پایه با پیام ذخیره می‌کنیم
+                content = `<!DOCTYPE html>
+<html lang="fa">
+<head>
+    <meta charset="UTF-8">
+    <title>سند ذخیره شده از ویرایشگر</title>
+    <style>body{font-family:sans-serif;text-align:center;margin-top:15%;background:#f0f2f5;}</style>
+</head>
+<body>
+    <h1>📄 سند خالی</h1>
+    <p>این فایل توسط ویرایشگر حرفه‌ای HTML ذخیره شده است.</p>
+    <p>می‌توانید در ویرایشگر محتوای خود را بنویسید.</p>
+</body>
+</html>`;
+            }
+            
+            // ساخت بلاپ
+            const blob = new Blob([content], {type: 'text/html'});
+            // ایجاد لینک موقتی برای دانلود
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            // نام فایل با timestamp برای منحصربفرد بودن
+            const now = new Date();
+            const timestamp = `${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}_${now.getHours()}-${now.getMinutes()}-${now.getSeconds()}`;
+            a.download = `html_page_${timestamp}.html`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            // پیام وضعیت
+            liveStatusSpan.innerText = `💾 فایل ذخیره شد (${timestamp})`;
+            setTimeout(() => {
+                if(liveStatusSpan.innerText.includes("ذخیره شد")) {
+                    liveStatusSpan.innerText = "آماده";
+                }
+            }, 2500);
+        }
+        
+        // تابع پاک کردن ویرایشگر (جدید)
+        function newDocument() {
+            if (confirm("آیا می‌خواهید تمام کدهای فعلی حذف شوند؟ (قابل بازگشت نیست، می‌توانید قبلاً ذخیره کرده باشید)")) {
+                // یک boilerplate ابتدایی اما خالی و تمیز پیشنهاد می‌دهیم
+                const emptyBoilerplate = `<!DOCTYPE html>
+<html lang="fa">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سند جدید</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #fff; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .container { text-align: center; padding: 2rem; }
+        h1 { color: #0e7c6c; margin-bottom: 1rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>✨ سند جدید ایجاد شد</h1>
+        <p>شروع به نوشتن کدهای HTML، CSS و جاوااسکریپت خود کنید.</p>
+        <button onclick="alert('جاوااسکریپت فعال ✅')">تعامل</button>
+    </div>
+</body>
+</html>`;
+                textarea.value = emptyBoilerplate;
+                updatePreview();
+                liveStatusSpan.innerText = "📄 سند جدید ساخته شد";
+                setTimeout(() => liveStatusSpan.innerText = "آماده", 1500);
+            }
+        }
+        
+        // بارگذاری نمونه پیشفرض غنی (برای نمایش انعطاف)
+        function loadRichDemo() {
+            const demoCode = `<!DOCTYPE html>
+<html dir="rtl" lang="fa">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نمونه قدرتمند | ویرایشگر حرفه‌ای</title>
+    <style>
+        :root {
+            --primary: #0e7c6c;
+            --dark: #1a2a32;
+        }
+        body {
+            font-family: 'Poppins', system-ui, 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e9eef3 100%);
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            color: #1e2a36;
+        }
+        .card {
+            max-width: 900px;
+            margin: 20px auto;
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.15);
+            overflow: hidden;
+            transition: all 0.2s;
+        }
+        .card-header {
+            background: var(--primary);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+        }
+        .card-header h1 {
+            margin: 0;
+            font-size: 2rem;
+        }
+        .card-body {
+            padding: 2rem;
+        }
+        button {
+            background: var(--primary);
+            border: none;
+            color: white;
+            padding: 10px 24px;
+            border-radius: 40px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 5px 12px rgba(0,0,0,0.1);
+        }
+        button:hover {
+            background: #0b5e52;
+            transform: scale(1.02);
+        }
+        pre {
+            background: #1e2a36;
+            color: #bbf0e6;
+            padding: 1rem;
+            border-radius: 20px;
+            overflow-x: auto;
+            font-family: monospace;
+        }
+        .flex-demo {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        .box {
+            background: #eef2fa;
+            border-radius: 20px;
+            padding: 15px;
+            flex: 1;
+            text-align: center;
+            font-weight: bold;
+        }
+        footer {
+            text-align: center;
+            margin-top: 30px;
+            font-size: 0.85rem;
+            opacity: 0.7;
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="card-header">
+        <h1>🚀 ویرایشگر HTML هوشمند</h1>
+        <p>کد خود را بنویسید | ذخیره به صورت فایل واقعی HTML</p>
+    </div>
+    <div class="card-body">
+        <h2>✨ قابلیت‌های این ویرایشگر</h2>
+        <ul>
+            <li>پشتیبانی از هر گونه تگ، CSS پیشرفته و جاوااسکریپت</li>
+            <li>پیش‌نمایش زنده با دکمه اجرا</li>
+            <li>ذخیره فایل با نام دلخواه و فرمت .html</li>
+            <li>رابط کاربری دو پنجره‌ای با نمایش همزمان کد و خروجی</li>
+        </ul>
+        
+        <div class="flex-demo">
+            <div class="box">📱 واکنش‌گرا (Responsive)</div>
+            <div class="box">⚡ سرعت بالا</div>
+            <div class="box">💾 ذخیره‌سازی آسان</div>
+        </div>
+        
+        <h3>🔧 نمونه کد تعاملی:</h3>
+        <button id="magicBtn">🌟 روی من کلیک کن</button>
+        <p id="magicMessage" style="margin-top: 12px;"></p>
+        
+        <pre>&lt;!-- هر کد HTML دلخواه شما اینجا قرار می‌گیرد --&gt;</pre>
+        <footer>ویرایشگر حرفه‌ای | طراحی منعطف برای همه پروژه‌ها</footer>
+    </div>
+</div>
+
+<script>
+    document.getElementById('magicBtn').addEventListener('click', function() {
+        const msg = document.getElementById('magicMessage');
+        msg.innerHTML = '✅ عالی کار می‌کند! تاریخ امروز: ' + new Date().toLocaleTimeString('fa-IR');
+        msg.style.color = '#0e7c6c';
+        msg.style.fontWeight = 'bold';
+    });
+    console.log("نمونه کامل - هر امکانی در اینجا قابل اضافه است");
+<\/script>
+</body>
+</html>`;
+            textarea.value = demoCode;
+            updatePreview();
+            liveStatusSpan.innerText = "✨ نمونه پیشفرض حرفه‌ای بارگذاری شد";
+            setTimeout(() => liveStatusSpan.innerText = "آماده", 1800);
+        }
+        
+        // تابع اولیه: بارگذاری پیشنمایش هنگام بار شدن صفحه + تنظیم یک نمونه زیبا پیشفرض
+        function init() {
+            // قرار دادن یک نمونه جذاب و کامل در ویرایشگر برای شروع (نمایش انعطاف پذیری)
+            const defaultRich = `<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ویرایشگر انعطاف‌پذیر من</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 1000px; margin: 2rem auto; padding: 0 20px; background: #fefefe; }
+        h1 { color: #0e7c6c; border-right: 6px solid #0e7c6c; padding-right: 1rem; }
+        .demo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; margin: 2rem 0; }
+        .card-demo { background: #f4f9fc; border-radius: 24px; padding: 1.5rem; box-shadow: 0 6px 12px rgba(0,0,0,0.05); }
+        button { background: #0e7c6c; border: none; color: white; padding: 8px 18px; border-radius: 50px; cursor: pointer; }
+        footer { margin-top: 3rem; text-align: center; color: #5b6e7c; }
+    </style>
+</head>
+<body>
+    <h1>✍️ به ویرایشگر HTML خوش آمدید</h1>
+    <p>این یک محیط کامل برای کدنویسی HTML، CSS و جاوااسکریپت است. هر تغییری ایجاد کنید و با دکمه <strong>💾 ذخیره</strong> به صورت فایل HTML دانلود نمایید.</p>
+    
+    <div class="demo-grid">
+        <div class="card-demo">
+            <h3>🔹 قابلیت شماره ۱</h3>
+            <p>ذخیره محتوا با حفظ ساختار کامل و قالب‌بندی.</p>
+        </div>
+        <div class="card-demo">
+            <h3>🔸 قابلیت شماره ۲</h3>
+            <p>پیش‌نمایش لحظه‌ای و پشتیبانی از فریم‌ورک‌های فرضی.</p>
+            <button onclick="alert('جاوااسکریپت درونی کار می‌کند!')">تست کن</button>
+        </div>
+        <div class="card-demo">
+            <h3>🎨 انعطاف کامل</h3>
+            <p>از تگ‌های ویدئو، کانوس، SVG و هرچه نیاز دارید پشتیبانی می‌شود.</p>
+        </div>
+    </div>
+    
+    <footer>
+        این فایل توسط ویرایشگر HTML پیشرفته تولید شده است — هر کدی را جایگزین کنید.
+    </footer>
+    
+    <script>
+        console.log("سلام از خروجی زنده! هر اسکریپتی مجاز است.");
+    <\/script>
+</body>
+</html>`;
+            textarea.value = defaultRich;
+            updatePreview();
+        }
+
+        // اتصال رویدادها
+        saveBtn.addEventListener('click', saveAsHtmlFile);
+        runBtn.addEventListener('click', updatePreview);
+        newBtn.addEventListener('click', newDocument);
+        resetDemoBtn.addEventListener('click', loadRichDemo);
+        
+        // همچنین هنگام تغییر کد در ویرایشگر در صورت تمایل می‌توان preview را خودکار کرد ولی برای شفافیت دستی
+        // کاربر می‌تواند دکمه اجرا بزند. اما اختیاری: با Ctrl+S هم ذخیره انجام شود.
+        window.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+                e.preventDefault();
+                saveAsHtmlFile();
+            }
+            // همچنین با Ctrl+Enter می‌توان پیش‌نمایش را بروز کرد
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                updatePreview();
+            }
+        });
+        
+        // راهنمایی در status
+        const statusSpan = document.getElementById('liveStatus');
+        if(statusSpan) {
+            setTimeout(() => {
+                statusSpan.innerText = "آماده | Ctrl+S ذخیره | Ctrl+Enter پیش‌نمایش";
+            }, 1000);
+        }
+        
+        // اجرای اولیه
+        init();
+    })();
+</script>
+</body>
+</html>
